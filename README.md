@@ -67,3 +67,20 @@ Run it from the repository root with:
 ```powershell
 .\.venv\Scripts\python.exe complaint_analysis.py
 ```
+
+
+## Sprint 3 — Multi-Agent Complaint Resolution Assistant
+
+The Sprint 3 implementation is documented in [`docs/sprint3/README.md`](docs/sprint3/README.md).
+It adds fixed LangGraph orchestration with LangChain Investigator/Resolver agents,
+three FastMCP servers, human review interrupts, OpenTelemetry tracing, and JSONL
+event logging while preserving the Sprint 2 `app/rag/` implementation and ChromaDB
+collection. Financial amounts are blocked because transaction evidence is unverified.
+
+Start with:
+- [`docs/sprint3/README.md`](docs/sprint3/README.md) — install, run and API demo
+- [`docs/sprint3/spec.md`](docs/sprint3/spec.md) — Sprint 3 requirements
+- [`docs/sprint3/tool_catalogue.md`](docs/sprint3/tool_catalogue.md) — six MCP tools
+- [`docs/sprint3/presentation_notes.md`](docs/sprint3/presentation_notes.md) — code walkthrough
+
+The draw.io diagram is delivered separately as `Sprint3_Workflow_Actual.drawio`.
