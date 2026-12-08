@@ -1,13 +1,20 @@
 import re
+from contextlib import asynccontextmanager
 import time
 from collections.abc import Awaitable, Callable
 from uuid import uuid4
 
 from fastapi import FastAPI, Request
+from pathlib import Path
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 from starlette.responses import Response
 
 from app.database.base import Base
-from app.api.routes import accounts, complaints, customers, health, answers
+from app.api.routes import accounts, complaints, customers, health, answers, agent_workflows
+from app.mcp_servers.apps import mount_mcp_servers, run_mcp_servers
+from app.observability.tracing import configure_tracing
 from app.core.logging_config import configure_logging
 from app.database.connection import engine
 from app.schemas.root_schema import RootResponse
@@ -19,7 +26,24 @@ from app.error_handlers import (
 
 Base.metadata.create_all(bind=engine)
 configure_logging()
-app = FastAPI()
+configure_tracing()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    async with run_mcp_servers(app):
+        try:
+            yield
+        finally:
+            from app.agents.graph import close_graph
+            await close_graph()
+
+
+app = FastAPI(
+    title="Banking Resolution Assistant",
+    version="3.0.0",
+    lifespan=lifespan,
+)
 register_error_handlers(app)
 
 
@@ -57,6 +81,8 @@ app.include_router(complaints.router)
 app.include_router(customers.router)
 app.include_router(health.router)
 app.include_router(answers.router)
+app.include_router(agent_workflows.router)
+mount_mcp_servers(app)
 
 @app.get("/", tags=["Root"], response_model=RootResponse)
 def read_root():
