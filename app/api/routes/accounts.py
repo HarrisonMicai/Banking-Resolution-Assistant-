@@ -1,13 +1,9 @@
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.api.service_errors import raise_http_exception
 from app.database.connection import get_db
-from app.schemas.account_schema import (
-    AccountCreate, AccountRead, TransactionEvidenceCreate, TransactionEvidenceRead,
-)
-from app.security.permissions import require_role
-from app.observability.events import log_event
+from app.schemas.account_schema import AccountCreate, AccountRead
 from app.services.account_service import AccountService
 from app.services.dependencies import get_account_service
 from app.services.exceptions import ServiceError
@@ -49,28 +45,6 @@ def get_account(
         return service.get_account(db, account_id)
     except ServiceError as exc:
         raise_http_exception(exc)
-
-
-@router.post("/{account_id}/transaction-evidence", response_model=TransactionEvidenceRead,
-             status_code=status.HTTP_201_CREATED)
-def add_transaction_evidence(
-    account_id: int,
-    entry: TransactionEvidenceCreate,
-    x_actor_id: str = Header(..., alias="X-Actor-ID"),
-    x_actor_role: str = Header(..., alias="X-Actor-Role"),
-    db: Session = Depends(get_db),
-    service: AccountService = Depends(get_account_service),
-):
-    require_role(x_actor_role, {"analyst", "supervisor"})
-    if not x_actor_id.strip() or len(x_actor_id) > 128:
-        raise HTTPException(status_code=422, detail="A valid actor ID is required")
-    try:
-        result = service.record_transaction_evidence(db, account_id, entry, x_actor_id.strip())
-    except ServiceError as exc:
-        raise_http_exception(exc)
-    log_event("account.transaction_evidence_recorded", account_id=account_id,
-              evidence_id=result.evidence_id, actor_id=x_actor_id.strip())
-    return result
 
 @router.delete("/{account_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_account(
